@@ -1,0 +1,59 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: relay
+      POSTGRES_PASSWORD: relay
+      POSTGRES_DB: relay
+    ports:
+      - "5432:5432"
+    volumes:
+      - relay_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U relay"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # Local SQS-compatible broker. Swap SQS_ENDPOINT_URL for real AWS in prod.
+  queue:
+    image: softwaremill/elasticmq-native:1.6.7
+    hostname: elasticmq
+    ports:
+      - "9324:9324"  # SQS API
+      - "9325:9325"  # web UI
+    volumes:
+      - ./deploy/elasticmq.conf:/opt/elasticmq.conf:ro
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+      queue:
+        condition: service_started
+    environment: &runtime_env
+      DATABASE_URL: postgresql+psycopg2://relay:relay@db:5432/relay
+      LLM_MODE: mock
+      QUEUE_MODE: sqs
+      SQS_ENDPOINT_URL: http://elasticmq:9324
+      SQS_QUEUE_URL: http://elasticmq:9324/000000000000/relay-steps
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: x       # ElasticMQ ignores these; boto3 requires them set
+      AWS_SECRET_ACCESS_KEY: x
+    ports:
+      - "8000:8000"
+
+  # Async step worker. Scale horizontally: `docker compose up --scale worker=3`.
+  worker:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+      queue:
+        condition: service_started
+    environment: *runtime_env
+    command: ["python", "-m", "relay.worker"]
+
+volumes:
+  relay_pgdata:

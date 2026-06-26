@@ -1,0 +1,16 @@
+# Copy to terraform.tfvars and adjust. All values have sane defaults; this file just
+# shows the knobs you are most likely to touch.
+
+region  = "us-west-2"
+project = "relay"
+
+# Set after building and pushing the image (the tag you pushed to ECR).
+image_tag = "latest"
+
+# Async throughput knob: more workers drain the step queue in parallel.
+worker_desired_count = 2
+api_desired_count    = 1
+
+# Keep mock (free) unless you intend to make real, billable LLM calls (Claude, OpenAI, Gemini, …).
+llm_mode = "mock"
+# anthropic_api_key = "sk-..."   # required only when llm_mode = "live"

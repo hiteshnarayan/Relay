@@ -1,0 +1,15 @@
+{
+  "runs_submitted": 200,
+  "crash_prob": 0.4,
+  "seed": 7,
+  "messages_processed": 1197,
+  "crashes_injected": 817,
+  "redeliveries_injected": 1051,
+  "runs_completed": 200,
+  "runs_failed": 0,
+  "billed_llm_calls": 800,
+  "llm_call_rows": 800,
+  "expected_billable": 800,
+  "duplicate_billable_calls": 0,
+  "passed": true
+}
